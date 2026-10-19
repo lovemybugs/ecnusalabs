@@ -38,11 +38,12 @@ bool Instrument::runOnFunction(Function &F) {
     int Col = DebugLoc.getCol();
     outs() << Line << ", " << Col << "\n";
 
-    /**
-     * TODO: Add code to check if instruction is a BinaryOperator and if so,
-     * print information about its location and operands as specified in Lab
-     * document.
-     */
+    if (auto *BinOp = dyn_cast<BinaryOperator>(&Inst)) {
+      char Symbol = getBinOpSymbol(BinOp->getOpcode());
+      outs() << getBinOpName(Symbol) << " on Line " << Line << ", Column " << Col
+             << " with first operand " << variable(BinOp->getOperand(0))
+             << " and second operand " << variable(BinOp->getOperand(1)) << "\n";
+    }
   }
   return false;
 }

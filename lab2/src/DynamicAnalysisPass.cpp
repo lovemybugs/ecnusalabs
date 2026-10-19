@@ -72,10 +72,9 @@ bool Instrument::runOnFunction(Function &F) {
     int Col = DebugLoc.getCol();
     instrumentCoverage(M, Inst, Line, Col);
 
-    /**
-     * TODO: Add code to check if instruction is a BinaryOperator and if so,
-     * instrument instruction as specified in Lab document.
-     */
+    if (auto *BinOp = dyn_cast<BinaryOperator>(&Inst)) {
+      instrumentBinOpOperands(M, BinOp, Line, Col);
+    }
   }
 
   return true;
@@ -117,11 +116,15 @@ void instrumentBinOpOperands(Module *M, BinaryOperator *BinOp, int Line,
   auto *Int32Type = Type::getInt32Ty(Context);
   auto *CharType = Type::getInt8Ty(Context);
 
-  /**
-   * TODO: Add code to instrument the BinaryOperator to print
-   * its location, operation type and the runtime values of its
-   * operands.
-   */
+  auto *SymbolVal = ConstantInt::get(CharType, getBinOpSymbol(BinOp->getOpcode()));
+  auto *LineVal = ConstantInt::get(Int32Type, Line);
+  auto *ColVal = ConstantInt::get(Int32Type, Col);
+
+  // Passing the original SSA values records their values when the call executes.
+  std::vector<Value *> Args = {SymbolVal, LineVal, ColVal,
+                              BinOp->getOperand(0), BinOp->getOperand(1)};
+  auto *BinOpFunction = M->getFunction(BINOP_OPERANDS_FUNCTION_NAME);
+  CallInst::Create(BinOpFunction, Args, "", BinOp);
 }
 
 char Instrument::ID = 1;
