@@ -10,7 +10,11 @@
  * need to modify them.
  */
 
+#include <algorithm>
 #include <cstdio>
+#include <sys/wait.h>
+#include <signal.h>
+#include <cerrno>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -82,150 +86,125 @@ struct RunInfo {
  */
 std::vector<std::string> SeedInputs;
 
-/**
- * @brief Coverage related information from previous step.
- */
-std::vector<std::string> PrevCoverageState;
+// Keep a bounded, diverse corpus and cumulative location/edge feedback.
+constexpr size_t MaxInput = 16384;
+std::set<std::string> Features, Corpus;
+std::vector<double> Rewards(8, 1.0), Trials(8, 1.0);
+size_t Strategy = 0, Round = 0;
 
-/**
- * @brief Variable to store coverage related information.
- */
-std::vector<std::string> CoverageState;
-
-/**
- * @brief Variable to keep track of some Mutation related state.
- * Feel free to change/ignore this if you want to.
- */
-int MutationState = 0;
-
-/**
- * @brief Variable to keep track of some state related to strategy selection.
- * Feel free to change/ignore this if you want to.
- */
-int StrategyState = 0;
-
-/************************************************/
-/*    Implement your select input algorithm.    */
-/************************************************/
-
-/**
- * @brief Select a string that will be mutated to generate a new input.
- * Sample code picks the first input string from SeedInputs.
- *
- * TODO: Implement your logic for selecting a input to mutate. If you require,
- * you can use Info variable to help make a decision while selecting a Seed but
- * it is not necessary for lab.
- *
- * @param RunInfo struct with information about previous run.
- * @return Pointer to a string.
- */
-std::string selectInput(RunInfo Info) {
-  int Index = 0;
-  return SeedInputs[Index];
+std::string selectInput(const RunInfo &) {
+  // Favor recent discoveries without starving older seeds.
+  size_t n = SeedInputs.size();
+  size_t start = rand() % 2 ? (n > 32 ? n - 32 : 0) : 0;
+  return SeedInputs[start + rand() % (n - start)];
 }
 
-/*********************************************/
-/*      Implement mutation startegies.       */
-/*********************************************/
+char randomByte() {
+  static const std::string alphabet =
+      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 \n\t+-/%";
+  return rand() % 5 ? alphabet[rand() % alphabet.size()] : char(rand() % 256);
+}
+std::string insertBytes(std::string s) {
+  size_t pos = rand() % (s.size() + 1);
+  size_t count = rand() % 2 ? 1 : 1 + rand() % 256;
+  s.insert(pos, count, randomByte());
+  return s.substr(0, MaxInput);
+}
+std::string eraseBytes(std::string s) {
+  if (!s.empty()) {
+    size_t pos = rand() % s.size();
+    s.erase(pos, 1 + rand() % (s.size() - pos));
+  }
+  return s;
+}
+std::string replaceBytes(std::string s) {
+  if (s.empty()) return insertBytes(s);
+  for (int i = 0, n = 1 + rand() % 8; i < n; ++i)
+    s[rand() % s.size()] = randomByte();
+  return s;
+}
+std::string arithmetic(std::string s) {
+  if (s.empty()) return insertBytes(s);
+  size_t pos = rand() % s.size();
+  s[pos] = static_cast<unsigned char>(s[pos]) + (rand() % 2 ? 1 : -1);
+  return s;
+}
+std::string swapBytes(std::string s) {
+  if (s.size() > 1) {
+    size_t pos = rand() % (s.size() - 1);
+    std::swap(s[pos], s[pos + 1]);
+  }
+  return s;
+}
+std::string duplicateBytes(std::string s) {
+  if (s.empty()) return insertBytes(s);
+  size_t pos = rand() % s.size();
+  std::string block = s.substr(pos, 1 + rand() % (s.size() - pos));
+  s.insert(rand() % (s.size() + 1), block);
+  return s.substr(0, MaxInput);
+}
+// Mutate one line independently, preserving progress on other input fields.
+std::string resizeLine(std::string s) {
+  std::vector<size_t> starts{0};
+  for (size_t i = 0; i < s.size(); ++i)
+    if (s[i] == '\n' && i + 1 < s.size()) starts.push_back(i + 1);
+  size_t start = starts[rand() % starts.size()];
+  size_t end = s.find('\n', start);
+  if (end == std::string::npos) end = s.size();
+  size_t length = rand() % 513;
+  std::string line = s.substr(start, end - start);
+  line.resize(length, char('a' + rand() % 26));
+  s.replace(start, end - start, line);
+  if (s.size() < MaxInput && rand() % 3 == 0)
+    s.insert(rand() % (s.size() + 1), 1, '\n');
+  return s.substr(0, MaxInput);
+}
+std::string numberToken(std::string s) {
+  static const char *values[] = {"0", "1", "-1", "2", "10", "127", "128",
+      "255", "256", "32767", "65535", "2147483647", "-2147483648"};
+  size_t pos = rand() % (s.size() + 1), end = pos;
+  while (end < s.size() && s[end] >= '0' && s[end] <= '9') ++end;
+  s.replace(pos, end - pos, values[rand() % 13]);
+  return s.substr(0, MaxInput);
+}
+std::vector<MutationFn *> MutationFns = {insertBytes, eraseBytes, replaceBytes,
+    arithmetic, swapBytes, duplicateBytes, resizeLine, numberToken};
 
-const char ALPHA[] = "abcdefghijklmnopqrstuvwxyz\n\0";
-const int LENGTH_ALPHA = sizeof(ALPHA);
-
-/**
- * Here we provide a two sample mutation functions that take as input a string
- * and returns a string.
- */
-
-/**
- * @brief Mutation Strategy that does nothing.
- *
- * @param Original Input string to be mutated.
- * @return Mutated string.
- */
-std::string mutation_0(std::string Original) { return Original; }
-
-/**
- * @brief Mutation Strategy that inserts a random alpha numeric char at a random
- * location in Original. Such as: 'abc' -> 'abXc'.
- *
- * @param Original Input string to be mutated.
- * @return Mutated string.
- */
-std::string mutation_1(std::string Original) {
-  if (Original.length() <= 0)
-    return Original;
-  int Index = rand() % Original.length();
-  return Original.insert(Index, 1, ALPHA[rand() % LENGTH_ALPHA]);
+MutationFn *selectMutationFn(RunInfo &) {
+  // Explore every operator, then use feedback-weighted sampling with a floor.
+  if (Round < MutationFns.size()) Strategy = Round;
+  else {
+    double weights[8], total = 0;
+    for (size_t i = 0; i < 8; ++i) {
+      weights[i] = 1.0 + 20.0 * Rewards[i] / Trials[i];
+      total += weights[i];
+    }
+    double pick = (double(rand()) / (double(RAND_MAX) + 1)) * total;
+    Strategy = 7;
+    for (size_t i = 0; i < 8; ++i)
+      if ((pick -= weights[i]) < 0) { Strategy = i; break; }
+  }
+  ++Round;
+  return MutationFns[Strategy];
 }
 
-/**
- * TODO: Add your own mutation functions below. Make sure to update MutationFns
- * vector to include your functions.
- *
- * Some ideas: swap adjacent chars, increment/decrement a char.
- *
- * Get creative with your strategies.
- */
-
-/**
- * @brief Vector containing all available mutation functions.
- *
- * TODO: Update definition to include any mutations you implement.
- * For example if you implement mutation_2 then update it to be:
- * std::vector<MutationFn *> MutationFns = {mutation_0, mutation_1, mutation_2};
- */
-std::vector<MutationFn *> MutationFns = {mutation_0, mutation_1};
-
-/**
- * @brief Select a mutation function to apply to seed input.
- * Sample code picks a random Strategy.
- *
- * TODO: Add your own logic to select a mutation function from MutationFns.
- * Hint: You may want to make use of any global state you store during feedback
- * to make decisions on what MutationFn to choose.
- *
- * @param RunInfo Struct with information about current run.
- * @returns A pointer to a MutationFn.
- */
-MutationFn *selectMutationFn(RunInfo &Info) {
-  int Strat = rand() % MutationFns.size();
-  return MutationFns[Strat];
-}
-
-/*********************************************/
-/*     Implement your feedback algorithm.    */
-/*********************************************/
-/**
- * Update internal state of fuzzer using coverage feedback.
- *
- * @param Target Name of target binary.
- * @param Info RunInfo.
- */
 void feedBack(std::string &Target, RunInfo &Info) {
-  // Store raw coverage data.
-  std::vector<std::string> RawCoverageData;
-  // Read coverage data from target binary into vector.
-  readCoverageFile(Target, RawCoverageData);
-
-  // Backup current coverage state.
-  PrevCoverageState = CoverageState;
-  // Clear current coverage state for new data.
-  CoverageState.clear();
-
-  /**
-   * TODO: Implement your logic to use coverage information from test
-   * phase to guide fuzzing. The sky is the limit!
-   *
-   * Hint: You want to rely on some amount of randomness to make decisions.
-   *
-   * You have Coverage information of previous test in PrevCoverageState. And
-   * raw coverage data is loaded into RawCoverageData from Target.cov file.
-   * You can either use this raw data directly or process it (not-necessary). If
-   * you do some processing, make sure to update CoverageState to make it
-   * available in the next call to feedback.
-   */
-  CoverageState.assign(RawCoverageData.begin(),
-                       RawCoverageData.end()); // No extra processing.
+  std::vector<std::string> coverage;
+  readCoverageFile(Target, coverage);
+  bool novel = false;
+  std::string prev = "entry";
+  for (const auto &location : coverage) {
+    novel |= Features.insert("L:" + location).second;
+    novel |= Features.insert("E:" + prev + ":" + location).second;
+    prev = location;
+  }
+  novel |= Features.insert(prev + (Info.Passed ? ":pass" : ":fail")).second;
+  Trials[Strategy] += 1;
+  if (novel) Rewards[Strategy] += Info.Passed ? 1 : 2;
+  // Occasionally retain neutral mutations to cross coverage plateaus.
+  if ((novel || rand() % 100 == 0) && SeedInputs.size() < 4096 &&
+      Corpus.insert(Info.MutatedInput).second)
+    SeedInputs.push_back(Info.MutatedInput);
 }
 
 int Freq = 1000;
@@ -250,7 +229,28 @@ bool test(std::string &Target, std::string &Input, std::string &OutDir) {
   // Increment count of tests run.
   ++Count;
   // Run target program with given input and capture its return code.
-  const int ReturnCode = runTarget(Target, Input);
+  FILE *in = tmpfile();
+  if (!in) { perror("tmpfile"); exit(1); }
+  if (fwrite(Input.data(), 1, Input.size(), in) != Input.size()) {
+    perror("write input"); exit(1);
+  }
+  rewind(in);
+  pid_t pid = fork();
+  if (pid < 0) { perror("fork"); exit(1); }
+  if (pid == 0) {
+    dup2(fileno(in), STDIN_FILENO);
+    freopen("/dev/null", "w", stdout);
+    freopen("/dev/null", "w", stderr);
+    alarm(1);
+    execl(Target.c_str(), Target.c_str(), static_cast<char *>(nullptr));
+    _exit(127);
+  }
+  fclose(in);
+  int status;
+  while (waitpid(pid, &status, 0) < 0) {
+    if (errno != EINTR) { perror("waitpid"); exit(1); }
+  }
+  const int ReturnCode = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
 
   // Check if target program was not found and exit if so.
   if (ReturnCode == 127) {
@@ -288,7 +288,7 @@ bool test(std::string &Target, std::string &Input, std::string &OutDir) {
  * @param OutDir Dir to store fuzzing results.
  */
 void fuzz(std::string Target, std::string OutDir) {
-  struct RunInfo Info;
+  struct RunInfo Info{};
   while (true) {
     std::string Input = selectInput(Info);
     Info = RunInfo();
@@ -339,6 +339,14 @@ int main(int argc, char **argv) {
     fprintf(stderr, "Cannot read seed input directory\n");
     return 1;
   }
+
+  if (SeedInputs.empty()) SeedInputs.push_back("\n");
+  std::sort(SeedInputs.begin(), SeedInputs.end());
+  for (auto &seed : SeedInputs) {
+    seed.resize(std::min(seed.size(), MaxInput));
+    Corpus.insert(seed);
+  }
+  if (Freq <= 0) Freq = 1000;
 
   // Start fuzzing.
   fprintf(stderr, "Fuzzing %s...\n\n", Target.c_str());
