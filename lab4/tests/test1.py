@@ -36,11 +36,12 @@ def test_strategy_valid(bst: BST[int,int]) ->None:
 # TODO: After locating a key, the result remains valid in a BST.
 @given(keys_strategy, trees_strategy)
 def test_find_valid(key: int, bst: BST[int,int]) -> None:
-    ...
+    bst.find(key)
+    assert is_valid(bst)
 
 # TODO: After merging two binary search trees, the result remains a valid binary search tree.
 @given(trees_strategy, trees_strategy)
 def test_union_valid(bst1: BST[int,int], bst2: BST[int,int]) -> None:
-    ...
+    assert is_valid(BST.union(bst1, bst2))
 
 

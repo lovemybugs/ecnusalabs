@@ -35,14 +35,20 @@ def test_insert_post(key: int, value: int, bst: BST[int,int], search_key:int) ->
 # TODO: Deletion should not affect the search results for other keys.
 @given(keys_strategy, trees_strategy, keys_strategy)
 def test_delete_post(key: int, bst: BST[int,int], search_key: int) -> None:
-    found = ...
-    expected = ...
-    assert found == expected
+    deleted_bst = bst.delete(key)
+    # Check the deleted key, existing keys, and an independent random key.
+    for query_key in {key, search_key, *bst.keys()}:
+        found = deleted_bst.find(query_key)
+        expected = None if key == query_key else bst.find(query_key)
+        assert found == expected
 
 # TODO: After merging, the lookup should return the correct value, with keys from bst1 taking precedence over keys from bst2.
 @given(trees_strategy, trees_strategy, keys_strategy)
 def test_union_post(bst1: BST[int,int], bst2: BST[int,int], search_key:int) -> None:
     union_bst: BST[int,int] = BST.union(bst1, bst2)
-    found = ...
-    expected = ...
-    assert found == expected
+    # Exercise keys from both inputs as well as a possibly absent random key.
+    for query_key in {search_key, *bst1.keys(), *bst2.keys()}:
+        found = union_bst.find(query_key)
+        first_value = bst1.find(query_key)
+        expected = first_value if first_value is not None else bst2.find(query_key)
+        assert found == expected

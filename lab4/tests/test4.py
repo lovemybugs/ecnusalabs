@@ -47,7 +47,7 @@ def test_insert_model(key: int, value: int, bst: BST[int,int]) -> None:
 @given(keys_strategy, trees_strategy)
 def test_delete_model(key: int, bst: BST[int,int]) -> None:
     abstract_data = bst.to_list()
-    deleted_abstract_data = ...
+    deleted_abstract_data = [(k, v) for k, v in abstract_data if k != key]
     deleted_bst = bst.delete(key)
     assert set(deleted_bst.to_list()) == set(deleted_abstract_data)
 
@@ -56,6 +56,9 @@ def test_delete_model(key: int, bst: BST[int,int]) -> None:
 def test_union_model(bst1: BST[int,int], bst2: BST[int,int]) -> None:
     abstract_data1 = bst1.to_list()
     abstract_data2 = bst2.to_list()
-    unioned_abstract_data = ...
+    first_keys = {k for k, _ in abstract_data1}
+    unioned_abstract_data = abstract_data1 + [
+        (k, v) for k, v in abstract_data2 if k not in first_keys
+    ]
     unioned_bst = BST.union(bst1, bst2)
     assert set(unioned_bst.to_list()) == set(unioned_abstract_data)

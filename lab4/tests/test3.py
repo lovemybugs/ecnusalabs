@@ -26,14 +26,16 @@ def test_insert_metamorph_by_insert(key1: int, value1: int, key2: int, value2: i
 # NOTE: Take care to assess the scenario where key1 equals key2.
 @given(keys_strategy, keys_strategy, st.integers(), trees_strategy)
 def test_delete_metamorph_by_insert(key1: int, key2: int, value: int, bst: BST[int,int]) -> None:
-    deleted = ...
-    expected = ...
+    deleted = bst.delete(key1).insert(key2, value)
+    # Reinserting the deleted key restores it with the new value.
+    expected = bst.insert(key2, value) if key1 == key2 else bst.insert(key2, value).delete(key1)
     assert equivalent(deleted, expected)
 
 # TODO: To verify the outcome of the union operation, one may establish a relationship by adding an insert.
 # NOTE: Please note that we have not introduced bugs into the union, but the metamorphic properties of this union are prone to errors in implementation. Correct properties will not detect bugs.
 @given (keys_strategy, st.integers(), trees_strategy, trees_strategy)
 def test_union_metamorph_by_insert(key: int, value: int, bst1: BST[int,int], bst2: BST[int,int]) -> None:
-    unioned = ...
-    expected = ...
+    unioned = BST.union(bst1, bst2).insert(key, value)
+    # Inserting into bst1 wins over any matching key in bst2.
+    expected = BST.union(bst1.insert(key, value), bst2)
     assert equivalent(unioned, expected)
