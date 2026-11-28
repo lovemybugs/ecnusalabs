@@ -9,77 +9,45 @@ namespace dataflow {
 Domain::Domain() { Value = Uninit; }
 Domain::Domain(Element V) { Value = V; }
 
-Domain *Domain::add(Domain *E1, Domain *E2) {
-  if (E1->Value == Uninit || E2->Value == Uninit)
-    return new Domain(Uninit);
-  if (E1->Value == Zero && E2->Value == Zero)
-    return new Domain(Zero);
-  if (E1->Value == Zero && E2->Value == NonZero)
-    return new Domain(NonZero);
-  if (E1->Value == NonZero && E2->Value == Zero)
-    return new Domain(NonZero);
-  return new Domain(MaybeZero);
+Domain Domain::add(Domain E1, Domain E2) {
+  if (E1.Value == Uninit || E2.Value == Uninit)
+    return Uninit;
+  if (E1.Value == Zero)
+    return E2;
+  if (E2.Value == Zero)
+    return E1;
+  return MaybeZero;
 }
 
-Domain *Domain::sub(Domain *E1, Domain *E2) {
-  if (E1->Value == Uninit || E2->Value == Uninit)
-    return new Domain(Uninit);
-  if (E1->Value == Zero && E2->Value == Zero)
-    return new Domain(Zero);
-  if (E1->Value == Zero && E2->Value == NonZero)
-    return new Domain(NonZero);
-  if (E1->Value == NonZero && E2->Value == Zero)
-    return new Domain(NonZero);
-  return new Domain(MaybeZero);
+Domain Domain::sub(Domain E1, Domain E2) {
+  // Negation preserves whether the right operand is zero.
+  return add(E1, E2);
 }
 
-Domain *Domain::mul(Domain *E1, Domain *E2) {
-  if (E1->Value == Uninit || E2->Value == Uninit)
-    return new Domain(Uninit);
-  if (E1->Value == Zero || E2->Value == Zero)
-    return new Domain(Zero);
-  if (E1->Value == NonZero && E2->Value == NonZero)
-    return new Domain(NonZero);
-  return new Domain(MaybeZero);
+Domain Domain::mul(Domain E1, Domain E2) {
+  if (E1.Value == Uninit || E2.Value == Uninit)
+    return Uninit;
+  if (E1.Value == Zero || E2.Value == Zero)
+    return Zero;
+  if (E1.Value == NonZero && E2.Value == NonZero)
+    return NonZero;
+  return MaybeZero;
 }
 
-Domain *Domain::div(Domain *E1, Domain *E2) {
-  if (E1->Value == Uninit || E2->Value == Uninit)
-    return new Domain(Uninit);
-  if (E2->Value == Zero || E2->Value == MaybeZero)
-    return new Domain(Uninit);
-  if (E1->Value == NonZero)
-    return new Domain(MaybeZero);
-  if (E1->Value == Zero)
-    return new Domain(Zero);
-  return new Domain(MaybeZero);
+Domain Domain::div(Domain E1, Domain E2) {
+  if (E1.Value == Uninit || E2.Value == Uninit || E2.Value == Zero)
+    return Uninit;
+  if (E1.Value == Zero)
+    return Zero;
+  return MaybeZero;
 }
 
-Domain *Domain::join(Domain *E1, Domain *E2) {
-  switch (E1->Value) {
-  case Uninit:
-    return new Domain(*E2);
-  case NonZero:
-    switch (E2->Value) {
-    case Uninit:
-    case NonZero:
-      return new Domain(NonZero);
-    case Zero:
-    case MaybeZero:
-      return new Domain(MaybeZero);
-    }
-  case Zero:
-    switch (E2->Value) {
-    case Uninit:
-    case Zero:
-      return new Domain(Zero);
-    case NonZero:
-    case MaybeZero:
-      return new Domain(MaybeZero);
-    }
-  case MaybeZero:
-    return new Domain(MaybeZero);
-  }
+Domain Domain::join(Domain E1, Domain E2) {
+  if (E1.Value == Uninit)
+    return E2;
+  if (E2.Value == Uninit || equal(E1, E2))
+    return E1;
+  return MaybeZero;
 }
 
 bool Domain::equal(Domain E1, Domain E2) { return E1.Value == E2.Value; }

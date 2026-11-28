@@ -1,0 +1,5 @@
+Metadata-Version: 2.1
+Name: delta-debugger
+Version: 0.0.0
+Summary: A simple character-wise delta debugger.
+Requires-Python: >=3.6

@@ -1,0 +1,24 @@
+
+
+
+File and Function: test1.py::test_union_valid
+
+Exception Info:
+<ExceptionInfo AssertionError('assert False\n +  where False = is_valid(BST((0, 0), BST((0, 0), NIL, NIL), NIL))\n +    where BST((0,...83a0>(BST((0, 0), NIL, NIL), BST((0, 0), NIL, NIL))\n +      where <function BST.union at 0x772494cd83a0> = BST.union') tblen=30>
+
+Failure Message:
+E   assert False
+     +  where False = is_valid(BST((0, 0), BST((0, 0), NIL, NIL), NIL))
+     +    where BST((0, 0), BST((0, 0), NIL, NIL), NIL) = <function BST.union at 0x772494cd83a0>(BST((0, 0), NIL, NIL), BST((0, 0), NIL, NIL))
+     +      where <function BST.union at 0x772494cd83a0> = BST.union
+    Falsifying example: test_union_valid(
+        bst1=build_bst_from_tuples([(0, 0)]),
+        bst2=build_bst_from_tuples([(0, 0)]),
+    )
+    Explanation:
+        These lines were always and only run by failing examples:
+            /workspace/lab4/bugs/bug1.py:171
+            /workspace/lab4/bugs/bug1.py:172
+            /workspace/lab4/bugs/bug1.py:173
+            /workspace/lab4/src/BSTUtils.py:42
+

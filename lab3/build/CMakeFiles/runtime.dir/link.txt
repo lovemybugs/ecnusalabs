@@ -1,0 +1,1 @@
+/usr/bin/cc -fPIC  -fPIC -fno-semantic-interposition -Werror=date-time -fno-lifetime-dse -Wall -Wextra -Wno-unused-parameter -Wwrite-strings -Wcast-qual -Wno-missing-field-initializers -Wimplicit-fallthrough -Wno-comment -ffunction-sections -fdata-sections  -Wl,-z,nodelete -shared  -o libruntime.so CMakeFiles/runtime.dir/lib/runtime.c.o   -L/usr/lib/llvm-19/lib 

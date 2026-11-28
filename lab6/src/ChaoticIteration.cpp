@@ -4,9 +4,12 @@
  */
 
 #include "DivZeroAnalysis.h"
-#include "Utils.h"
+
+#include <memory>
 
 namespace dataflow {
+
+Domain *domainValue(Domain::Element Value);
 
 /**
  * @brief Get predecessors of a given instruction in control-flow graph.
@@ -76,6 +79,16 @@ std::vector<Instruction *> getSuccessors(Instruction *Inst) {
   return Ret;
 }
 
+static void mergeInto(Memory &Dest, const Memory &Source) {
+  for (const auto &[Name, Value] : Source) {
+    auto [Entry, Inserted] = Dest.try_emplace(Name, Value);
+    if (!Inserted && !Domain::equal(*Entry->second, *Value)) {
+      std::unique_ptr<Domain> Joined(Domain::join(Entry->second, Value));
+      Entry->second = domainValue(Joined->Value);
+    }
+  }
+}
+
 /**
  * @brief Joins two Memory objects (Mem1 and Mem2), accounting for Domain
  * values.
@@ -85,16 +98,9 @@ std::vector<Instruction *> getSuccessors(Instruction *Inst) {
  * @return Joined memory.
  */
 Memory *join(Memory *Mem1, Memory *Mem2) {
-  /**
-   * TODO: Write your code that joins two memories.
-   *
-   * If some instruction with domain D is either in Mem1 or Mem2, but not in
-   *   both, add it with domain D to Result.
-   * If some instruction is present in Mem1 with domain D1 and in Mem2 with
-   *   domain D2, then Domain::join D1 and D2 to find new domain D,
-   *   and add instruction I with domain D to Result.
-   */
-  return NULL;
+  auto *Result = new Memory(*Mem1);
+  mergeInto(*Result, *Mem2);
+  return Result;
 }
 
 /**
@@ -105,13 +111,20 @@ Memory *join(Memory *Mem1, Memory *Mem2) {
  * instruction's predecessors.
  */
 void DivZeroAnalysis::flowIn(Instruction *Inst, Memory *InMem) {
-  /**
-   * TODO: Write your code to implement flowIn.
-   *
-   * For each predecessor Pred of instruction Inst, do following:
-   *   + Get Out Memory of Pred using OutMap.
-   *   + Join Out Memory with InMem.
-   */
+  InMem->clear();
+  for (auto *Pred : getPredecessors(Inst))
+    mergeInto(*InMem, *OutMap[Pred]);
+}
+
+static bool agreesWith(const Memory &Left, const Memory &Right) {
+  for (const auto &[Name, Value] : Left) {
+    auto Other = Right.find(Name);
+    auto *OtherValue = Other == Right.end() ? domainValue(Domain::Uninit)
+                                          : Other->second;
+    if (!Domain::equal(*Value, *OtherValue))
+      return false;
+  }
+  return true;
 }
 
 /**
@@ -122,17 +135,7 @@ void DivZeroAnalysis::flowIn(Instruction *Inst, Memory *InMem) {
  * @return true if two memories are equal, false otherwise.
  */
 bool equal(Memory *Mem1, Memory *Mem2) {
-
-  /**
-   * TODO: Write your code to implement check for equality of two memories.
-   *
-   * If any instruction I is present in one of Mem1 or Mem2,
-   *   but not in both and Domain of I is not UnInit, memories are
-   *   unequal.
-   * If any instruction I is present in Mem1 with domain D1 and in Mem2
-   *   with domain D2, if D1 and D2 are unequal, then memories are unequal.
-   */
-  return false;
+  return agreesWith(*Mem1, *Mem2) && agreesWith(*Mem2, *Mem1);
 }
 
 /**
@@ -146,13 +149,13 @@ bool equal(Memory *Mem1, Memory *Mem2) {
  */
 void DivZeroAnalysis::flowOut(Instruction *Inst, Memory *Pre, Memory *Post,
                               SetVector<Instruction *> &WorkSet) {
-  /**
-   * TODO: Write your code to implement flowOut.
-   *
-   * For each given instruction, merge abstract domain from pre-transfer memory
-   * and post-transfer memory, and update OutMap.
-   * If OutMap changed then also update? WorkSet.
-   */
+  std::unique_ptr<Memory> Joined(join(Pre, Post));
+  bool Changed = !equal(Pre, Joined.get());
+  *OutMap[Inst] = std::move(*Joined);
+  if (Changed) {
+    for (auto *Succ : getSuccessors(Inst))
+      WorkSet.insert(Succ);
+  }
 }
 
 /**
@@ -162,21 +165,20 @@ void DivZeroAnalysis::flowOut(Instruction *Inst, Memory *Pre, Memory *Post,
  */
 void DivZeroAnalysis::doAnalysis(Function &F) {
   SetVector<Instruction *> WorkSet;
-  /**
-   * TODO: Write your code to implement chaotic iteration algorithm
-   * for analysis.
-   *
-   * Initialize WorkSet with all instructions in function.
-   *
-   * While WorkSet is not empty:
-   * (1) Pop an instruction from WorkSet. (2) Construct it's Incoming Memory
-   * using flowIn. (3) Evaluate instruction using transfer and create OutMemory.
-   * Call transfer create map and pass reference to transfer, make a copy of
-   * inmap and pass in , because you don't want to change.
-   * - Use flowOut along with previous Out memory and current Out
-   *   memory, to check if there is a difference between two to update
-   *   OutMap and add all successors to WorkSet.
-   */
+  for (auto &Block : llvm::reverse(F)) {
+    for (auto &Inst : llvm::reverse(Block))
+      WorkSet.insert(&Inst);
+  }
+
+  while (!WorkSet.empty()) {
+    auto *Inst = WorkSet.pop_back_val();
+    auto *In = InMap[Inst];
+    flowIn(Inst, In);
+
+    Memory Out;
+    transfer(Inst, In, Out);
+    flowOut(Inst, OutMap[Inst], &Out, WorkSet);
+  }
 }
 
 } // namespace dataflow

@@ -6,89 +6,153 @@
 
 namespace dataflow {
 
+const std::string PointerAnalysis::UnknownLocation;
+
+namespace {
+
+const PointsToSet &lookupTargets(const PointsToInfo &Graph,
+                                const Value *Pointer) {
+  static const PointsToSet Unknown{PointerAnalysis::UnknownLocation};
+  static const PointsToSet Empty;
+  if (isa<ConstantPointerNull>(Pointer))
+    return Empty;
+
+  auto Found = Graph.find(variable(Pointer));
+  return Found == Graph.end() ? Unknown : Found->second;
+}
+
+bool isHeapAllocation(Instruction *Inst) {
+  auto *Call = dyn_cast<CallInst>(Inst);
+  auto *Callee = Call ? Call->getCalledFunction() : nullptr;
+  return Callee && Inst->getType()->isPointerTy() &&
+         (Callee->getName() == "malloc" || Callee->getName() == "calloc");
+}
+
+void addTargets(PointsToSet &To, const PointsToSet &From) {
+  To.insert(From.begin(), From.end());
+}
+
+} // namespace
+
+const PointsToSet &PointerAnalysis::getPointsTo(const Value *Pointer) const {
+  return lookupTargets(PointsTo, Pointer);
+}
+
+bool PointerAnalysis::isSingletonLocation(const std::string &Location) const {
+  return SingletonLocations.count(Location) != 0;
+}
+
 void PointerAnalysis::transfer(Instruction *Inst, PointsToInfo &PointsTo) {
-  if (AllocaInst *Alloca = dyn_cast<AllocaInst>(Inst)) {
-    std::string Pointer = variable(Alloca);
-    PointsToSet &S = PointsTo[variable(Alloca)];
-    S.insert(address(Alloca));
-  } else if (StoreInst *Store = dyn_cast<StoreInst>(Inst)) {
-    if (!Store->getValueOperand()->getType()->isPointerTy())
-      return;
-    Value *Pointer = Store->getPointerOperand();
-    Value *Value = Store->getValueOperand();
-    PointsToSet &L = PointsTo[variable(Pointer)];
-    PointsToSet &R = PointsTo[variable(Value)];
-    for (auto &I : L) {
-      PointsToSet &S = PointsTo[I];
-      PointsToSet Result;
-      std::set_union(S.begin(), S.end(), R.begin(), R.end(),
-                     std::inserter(Result, Result.begin()));
-      PointsTo[I] = Result;
+  if (auto *Store = dyn_cast<StoreInst>(Inst)) {
+    Value *Stored = Store->getValueOperand();
+    if (Stored->getType()->isPointerTy()) {
+      for (const auto &Location :
+           lookupTargets(PointsTo, Store->getPointerOperand()))
+        addTargets(PointsTo[Location], lookupTargets(PointsTo, Stored));
     }
-  } else if (LoadInst *Load = dyn_cast<LoadInst>(Inst)) {
-    if (!Load->getType()->isPointerTy())
-      return;
-    std::string Variable = variable(Load->getPointerOperand());
-    PointsToSet &R = PointsTo[Variable];
-    PointsToSet &L = PointsTo[variable(Load)];
-    PointsToSet Result;
-    for (auto &I : R) {
-      PointsToSet &S = PointsTo[I];
-      std::set_union(S.begin(), S.end(), Result.begin(), Result.end(),
-                     std::inserter(Result, Result.begin()));
+    return;
+  }
+  if (!Inst->getType()->isPointerTy())
+    return;
+
+  auto &Targets = PointsTo[variable(Inst)];
+  if (isa<AllocaInst>(Inst) || isHeapAllocation(Inst)) {
+    auto Location = address(Inst);
+    Targets.insert(Location);
+    if (Inst->getParent() == &Inst->getFunction()->getEntryBlock())
+      SingletonLocations.insert(Location);
+  } else if (auto *Load = dyn_cast<LoadInst>(Inst)) {
+    for (const auto &Location :
+         lookupTargets(PointsTo, Load->getPointerOperand())) {
+      if (Location == UnknownLocation)
+        Targets.insert(UnknownLocation);
+      else
+        addTargets(Targets, PointsTo[Location]);
     }
-    PointsTo[variable(Load)] = Result;
+    // A store through an unresolved pointer may modify any pointer cell.
+    addTargets(Targets, PointsTo[UnknownLocation]);
+  } else if (auto *Phi = dyn_cast<PHINode>(Inst)) {
+    for (Value *Incoming : Phi->incoming_values())
+      addTargets(Targets, lookupTargets(PointsTo, Incoming));
+  } else if (auto *Select = dyn_cast<SelectInst>(Inst)) {
+    addTargets(Targets, lookupTargets(PointsTo, Select->getTrueValue()));
+    addTargets(Targets, lookupTargets(PointsTo, Select->getFalseValue()));
+  } else if (auto *GEP = dyn_cast<GetElementPtrInst>(Inst)) {
+    if (GEP->hasAllZeroIndices())
+      addTargets(Targets, lookupTargets(PointsTo, GEP->getPointerOperand()));
+    else
+      Targets.insert(UnknownLocation);
+  } else if (isa<BitCastInst>(Inst) || isa<AddrSpaceCastInst>(Inst)) {
+    addTargets(Targets, lookupTargets(PointsTo, Inst->getOperand(0)));
+  } else {
+    Targets.insert(UnknownLocation);
   }
 }
 
 int PointerAnalysis::countFacts(PointsToInfo &PointsTo) {
   int N = 0;
-  for (auto &I : PointsTo)
-    N += I.second.size();
+  for (const auto &Entry : PointsTo)
+    N += Entry.second.size();
   return N;
 }
 
-void PointerAnalysis::print(std::map<std::string, PointsToSet> &PointsTo) {
+void PointerAnalysis::print(PointsToInfo &PointsTo) {
   errs() << "Pointer Analysis Results:\n";
-  for (auto &I : PointsTo) {
-    errs() << "  " << I.first << ": { ";
-    for (auto &J : I.second) {
-      errs() << J << "; ";
-    }
+  for (const auto &Entry : PointsTo) {
+    if (Entry.first == UnknownLocation && Entry.second.empty())
+      continue;
+    StringRef Name = Entry.first;
+    if (Name.empty())
+      Name = "<unknown>";
+    errs() << "  " << Name << ": { ";
+    for (const auto &Location : Entry.second)
+      errs() << (Location == UnknownLocation ? "<unknown>" : Location) << "; ";
     errs() << "}\n";
   }
   errs() << "\n";
 }
 
 PointerAnalysis::PointerAnalysis(Function &F) {
-  int NumOfOldFacts = 0;
-  int NumOfNewFacts = 0;
-
-  while (true) {
-    for (inst_iterator Iter = inst_begin(F), E = inst_end(F); Iter != E; ++Iter) {
-      auto Inst = &*Iter;
-      transfer(Inst, PointsTo);
-    }
-    NumOfNewFacts = countFacts(PointsTo);
-    if (NumOfOldFacts < NumOfNewFacts)
-      NumOfOldFacts = NumOfNewFacts;
-    else
-      break;
+  for (auto &Arg : F.args()) {
+    if (Arg.getType()->isPointerTy())
+      PointsTo[variable(&Arg)].insert(UnknownLocation);
   }
+
+  // Reserve keys before propagation so an unresolved SSA definition starts
+  // with an empty set while its operands are being analyzed.
+  for (auto &Inst : instructions(F)) {
+    if (Inst.getType()->isPointerTy())
+      PointsTo[variable(&Inst)];
+  }
+
+  int PreviousFacts;
+  do {
+    PreviousFacts = countFacts(PointsTo);
+    for (auto &Inst : instructions(F))
+      transfer(&Inst, PointsTo);
+  } while (countFacts(PointsTo) != PreviousFacts);
+
   print(PointsTo);
 }
 
 bool PointerAnalysis::alias(std::string &Ptr1, std::string &Ptr2) const {
-  if (PointsTo.find(Ptr1) == PointsTo.end() ||
-      PointsTo.find(Ptr2) == PointsTo.end())
+  auto Left = PointsTo.find(Ptr1);
+  auto Right = PointsTo.find(Ptr2);
+  if (Left == PointsTo.end() || Right == PointsTo.end())
     return false;
-  const PointsToSet &S1 = PointsTo.at(Ptr1);
-  const PointsToSet &S2 = PointsTo.at(Ptr2);
 
-  PointsToSet Inter;
-  std::set_intersection(S1.begin(), S1.end(), S2.begin(), S2.end(),
-                        std::inserter(Inter, Inter.begin()));
-  return !Inter.empty();
+  const auto &LeftTargets = Left->second;
+  const auto &RightTargets = Right->second;
+  if (LeftTargets.empty() || RightTargets.empty())
+    return false;
+  if (LeftTargets.count(UnknownLocation) || RightTargets.count(UnknownLocation))
+    return true;
+
+  for (const auto &Location : LeftTargets) {
+    if (RightTargets.count(Location))
+      return true;
+  }
+  return false;
 }
 
-}; // namespace dataflow
+} // namespace dataflow

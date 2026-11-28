@@ -1,3 +1,4 @@
+#include <llvm/Analysis/ValueTracking.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/BasicBlock.h>
 #include <llvm/IR/Instruction.h>
@@ -25,8 +26,7 @@ Executor::Executor(std::unique_ptr<llvm::Module> module)
 }
 
 void Executor::runFunctionAsMain(Function *function) {
-    ExecutionState initialState(function);
-    states.addState(&initialState);
+    states.addState(new ExecutionState(function));
 
     // main interpreter loop
     while (!states.isEmpty()) {
@@ -58,13 +58,14 @@ void Executor::executeInstruction(ExecutionState& state, Instruction* i) {
     case Instruction::Br: {
         errs() << "State " << state.getID() << " Br\n";
         BranchInst *bi = cast<BranchInst>(i);
-         if (bi->isUnconditional()) {
+        if (bi->isUnconditional()) {
             transferToBasicBlock(bi->getSuccessor(0), state);
         } else {
-            // Task 3: Your Code Here
-            // Interpreting the semantics of Br
-            // Please remove the blind transfer statement before implementing the semantics
-            transferToBasicBlock(bi->getSuccessor(0), state);
+            StatePair successors = fork(state, getValue(state, bi->getCondition()));
+            if (successors.first)
+                transferToBasicBlock(bi->getSuccessor(0), *successors.first);
+            if (successors.second)
+                transferToBasicBlock(bi->getSuccessor(1), *successors.second);
         }
         break;
     }
@@ -142,19 +143,17 @@ void Executor::executeInstruction(ExecutionState& state, Instruction* i) {
     // Arithmetic
     case Instruction::Add: {
         errs() << "State " << state.getID() << " Add\n";
-        // Task 2: Your Code Here
-        // Interpreting the semantics of Add
-        // Please remove the assertion below after implementing the semantics
-        assert(false && "Not Implemented yet");
+        ref<Expr> lhs = getValue(state, i->getOperand(0));
+        ref<Expr> rhs = getValue(state, i->getOperand(1));
+        executeMemoryOperation(state, true, i, AddExpr::create(lhs, rhs), nullptr);
         break;
     }
 
     case Instruction::Sub: {
         errs() << "State " << state.getID() << " Sub\n";
-        // Task 2: Your Code Here
-        // Interpreting the semantics of Sub
-        // Please remove the assertion below after implementing the semantics
-        assert(false && "Not Implemented yet");
+        ref<Expr> lhs = getValue(state, i->getOperand(0));
+        ref<Expr> rhs = getValue(state, i->getOperand(1));
+        executeMemoryOperation(state, true, i, SubExpr::create(lhs, rhs), nullptr);
         break;
     }
 
@@ -174,7 +173,16 @@ void Executor::executeInstruction(ExecutionState& state, Instruction* i) {
             break;
         }
         case ICmpInst::ICMP_NE: {
-            assert(false && "REVIEW: ICMP_NE comparison");
+            errs() << "State " << state.getID() << " ICMP_NE comparison\n";
+            ref<Expr> lhs = getValue(state, ii->getOperand(0));
+            ref<Expr> rhs = getValue(state, ii->getOperand(1));
+            ref<Expr> eq = EqExpr::create(lhs, rhs);
+            ref<Expr> ne;
+            if (auto *constant = dyn_cast<miniklee::ConstantExpr>(eq.get()))
+                ne = miniklee::ConstantExpr::create(constant->isFalse(), Expr::Int32);
+            else
+                ne = NotExpr::create(eq);
+            executeMemoryOperation(state, true, ii, ne, nullptr);
             break;
         }
         case ICmpInst::ICMP_UGT: {
@@ -242,6 +250,7 @@ void Executor::updateStates(ExecutionState *current)  {
         assert(it2 != states.end());
 
         states.erase(it2);
+        delete es;
     }
     removedStates.clear();
 }
@@ -315,16 +324,10 @@ void Executor::processMakeSymbolic(ExecutionState &state, const CallBase *cb) {
     assert(size->getSExtValue() == Expr::Int32 / CHAR_BIT);
 
     // 3. Retrieve the name
-    Value *arg = cb->getArgOperand(2); 
-    // GEP constant expression
-    auto *gepExpr = cast<llvm::ConstantExpr>(arg);
-    assert(gepExpr->getOpcode() == llvm::Instruction::GetElementPtr && "GEP Expected");
-    // Get the global variable
-    auto *globalVar = cast<GlobalVariable>(gepExpr->getOperand(0));
-    auto *strArray = cast<ConstantDataArray>(globalVar->getInitializer());
-    assert(strArray->isString() && "String Expected");
-
-    executeMakeSymbolic(state, sym, strArray->getAsString().str());
+    StringRef name;
+    if (!getConstantStringInfo(cb->getArgOperand(2), name))
+        llvm::report_fatal_error("Symbolic input name must be a constant string");
+    executeMakeSymbolic(state, sym, name.str());
 }
 
 ref<Expr> Executor::getValue(ExecutionState& state, Value* value) {
@@ -345,19 +348,36 @@ ref<Expr> Executor::getValue(ExecutionState& state, Value* value) {
 void Executor::executeMakeSymbolic(ExecutionState& state,
                                    Instruction *symAddress,
                                    std::string name) {
-    // Task 1: Your Code Here.
-    // Implementing the Process of Symbolization.
-    // Please remove the assertion below after implementing the semantics.
-    assert(false && "Not Implemented yet");
+    executeMemoryOperation(state, true, symAddress, SymbolicExpr::create(name), nullptr);
 }
 
 
 Executor::StatePair Executor::fork(ExecutionState &current,
                                     ref<Expr> condition) {
-    // Task 3: Your Code Here.
-    // Interpreting the semantics of Br.
-    // Please remove the assertion below after implementing the semantics.
-    assert(false && "Not Implemented yet");
+    if (auto *constant = dyn_cast<miniklee::ConstantExpr>(condition.get())) {
+        if (constant->isTrue())
+            return {&current, nullptr};
+        return {nullptr, &current};
+    }
+
+    ref<Expr> falseCondition = condition->getKind() == Expr::Not
+        ? condition->getKid(0)
+        : NotExpr::create(condition);
+    bool trueFeasible = solver->evaluate(Query(current.constraints, condition));
+    bool falseFeasible = solver->evaluate(Query(current.constraints, falseCondition));
+
+    if (!trueFeasible && !falseFeasible)
+        llvm::report_fatal_error("Neither successor is feasible for the current state");
+    if (!trueFeasible)
+        return {nullptr, &current};
+    if (!falseFeasible)
+        return {&current, nullptr};
+
+    ExecutionState *falseState = current.branch();
+    addConstraint(current, condition);
+    addConstraint(*falseState, falseCondition);
+    addedStates.push_back(falseState);
+    return {&current, falseState};
 }
 
 void Executor::addConstraint(ExecutionState &state, ref<Expr> condition) {

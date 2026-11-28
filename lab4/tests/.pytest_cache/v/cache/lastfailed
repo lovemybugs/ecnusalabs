@@ -1,0 +1,10 @@
+{
+  "test1.py::test_find_valid": true,
+  "test1.py::test_union_valid": true,
+  "test2.py::test_find_post_absent": true,
+  "test3.py::test_delete_metamorph_by_insert": true,
+  "test4.py::test_delete_model": true,
+  "test4.py::test_union_model": true,
+  "test2.py::test_delete_post": true,
+  "test2.py::test_union_post": true
+}

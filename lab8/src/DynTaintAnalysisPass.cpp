@@ -19,35 +19,37 @@ void setTaintPropagation(Instruction &I);
  * @return true indicates that function has been modified.
  */
 bool Instrument::runOnFunction(Function &F) {
-	auto FunctionName = F.getName().str();
-
 	Module *M = F.getParent();
 	outs() << "Running TaintPass on module: " << M->getName() << "\n";
 
-	for (inst_iterator Iter = inst_begin(F), E = inst_end(F); Iter != E; ++Iter) {
-		Instruction &Inst = (*Iter);
+	for (inst_iterator Iter = inst_begin(F), E = inst_end(F); Iter != E;) {
+		// Advance before the instrumentation can insert calls after Inst.
+		Instruction &Inst = *Iter++;
 
-		std::string ResultString = variable(&Inst);
-		std::string FirstOperandString;
-		std::string SecondOperandString;
-	
-		getOperandsString(Inst, FirstOperandString, SecondOperandString);
-
-		//For function calls, check whether the function is a taint source or a taint sink or a taint propagation function
 		if (isa<CallInst>(&Inst)) {
 			setTaintSource(Inst);
 			setTaintSink(Inst);
 			setTaintPropagation(Inst);
+			continue;
 		}
 
+		std::string ResultString = variable(&Inst);
+		std::string FirstOperandString;
+		std::string SecondOperandString;
+		getOperandsString(Inst, FirstOperandString, SecondOperandString);
 
-		/**
-		* TODO: Add code to instrument the BinaryOperator/LoadInst/StoreInst/GetElementPtrInst/TruncInst
-		* to record their runtime information and propagate the taint.
-		* You can get instrument functions' signature from /lab7/include/Instrument.h.
-		* When instrument Store, pay extra attention to who is the source/destination operand.
-		*/
-		
+		if (isa<BinaryOperator>(&Inst)) {
+			instrumentBinaryOperator(Inst, ResultString, FirstOperandString,
+			                         SecondOperandString);
+		} else if (isa<LoadInst>(&Inst)) {
+			instrumentLoad(Inst, ResultString, FirstOperandString);
+		} else if (isa<StoreInst>(&Inst)) {
+			instrumentStore(Inst, SecondOperandString, FirstOperandString);
+		} else if (isa<GetElementPtrInst>(&Inst)) {
+			instrumentGEP(Inst, ResultString, FirstOperandString);
+		} else if (isa<TruncInst>(&Inst)) {
+			instrumentTrunc(Inst, ResultString, FirstOperandString);
+		}
 	}
 	return true;
 }
@@ -58,19 +60,24 @@ bool Instrument::runOnFunction(Function &F) {
  *
  * @param I Instruction to be instrumented.
  */
-void setTaintSource(Instruction &I){
-	CallInst * call = dyn_cast<CallInst>(&I);
-	Function *calledFunc = call->getCalledFunction();
+void setTaintSource(Instruction &I) {
+	auto &Call = cast<CallInst>(I);
+	Function *Callee = Call.getCalledFunction();
+	if (!Callee || Call.isMustTailCall())
+		return;
 
-
-	/**
-	 * TODO: Add code to instrument scanf() and getchar() to mark
-	 * their parameter as taint.
-	 * 
-	 * Note: Consider which parameters/return-results need to be tainted!
-	 */
-	
-
+	StringRef Name = Callee->getName();
+	if (Name == "getchar") {
+		instrumentTaintSourceVal(I, variable(&I));
+	} else if (Name == "scanf" || Name == "__isoc99_scanf" ||
+	           Name == "__isoc23_scanf") {
+		// Skip the format string and mark each output buffer.
+		for (unsigned Index = 1; Index < Call.getNumArgOperands(); ++Index) {
+			Value *Output = Call.getArgOperand(Index);
+			if (Output->getType()->isPointerTy())
+				instrumentTaintSourcePtrVal(I, Output, variable(Output));
+		}
+	}
 }
 
 
@@ -83,11 +90,15 @@ void setTaintSink(Instruction &I){
 	CallInst * call = dyn_cast<CallInst>(&I);
 	Function *calledFunc = call->getCalledFunction();
 
-	if (calledFunc && calledFunc->getName().contains("system")) {
+	if (!calledFunc || call->getNumArgOperands() == 0)
+		return;
+
+	if (calledFunc->getName() == "system" &&
+	    call->getArgOperand(0)->getType()->isPointerTy()) {
 		Value *para = call->getArgOperand(0);
 		instrumentTaintSinkPtrVal(I,para,variable(para));
 	}
-	if (calledFunc && calledFunc->getName().contains("check_secret")) {
+	if (calledFunc->getName().contains("check_secret")) {
 		Value *para = call->getArgOperand(0);
 		instrumentTaintSinkVal(I,variable(para));
 	}
@@ -103,7 +114,8 @@ void setTaintPropagation(Instruction &I){
 	CallInst * call = dyn_cast<CallInst>(&I);
 	Function *calledFunc = call->getCalledFunction();
 	
-	if (calledFunc && calledFunc->getName().contains("strcat")) {
+	if (calledFunc && calledFunc->getName() == "strcat" &&
+	    call->getNumArgOperands() == 2 && !call->isMustTailCall()) {
 		Value *dest = call->getArgOperand(0);
 		Value *src = call->getArgOperand(1);
 		

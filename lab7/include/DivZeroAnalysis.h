@@ -19,7 +19,7 @@
 
 namespace dataflow {
 
-using Memory = std::map<std::string, Domain *>;
+using Memory = std::map<std::string, Domain>;
 
 struct DivZeroAnalysis : public FunctionPass {
   static char ID;
@@ -61,8 +61,8 @@ protected:
   void flowIn(Instruction *Inst, Memory *InMem);
 
   /**
-   * @brief Merge the previous Out Memory of Inst with the current Out Memory
-   * for each instruction to update the OutMap and WorkSet as needed.
+   * @brief Replace the previous Out Memory of Inst and enqueue successors when
+   * the abstract values change.
    *
    * @param Inst Instruction to flow Out Memory for.
    * @param Pre Previous OutMemory of Inst.

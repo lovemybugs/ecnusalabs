@@ -39,9 +39,9 @@ Domain::Element extractFromValue(const Value *Val);
  *
  * @param Mem Memory containing the domain of Val.
  * @param Val Value whose domain is to be extracted from Mem.
- * @return Domain* Domain of Val in Mem
+ * @return Domain of Val in Mem
  */
-Domain *getOrExtract(const Memory *Mem, const Value *Val);
+Domain getOrExtract(const Memory *Mem, const Value *Val);
 
 /**
  * @brief Print the Memorm Mem in a human readable format to stderr.

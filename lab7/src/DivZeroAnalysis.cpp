@@ -22,16 +22,14 @@ namespace dataflow {
  */
 
 bool DivZeroAnalysis::check(Instruction *Inst) {
-  /**
-   * TODO: Write your code to check if Inst can cause a division by zero.
-   *
-   * Inst can cause a division by zero if:
-   *   Inst is a signed or unsigned division instruction and,
-   *   The divisor is either Zero or MaybeZero.
-   *
-   * Hint: getOrExtract function may be useful to simplify your code.
-   */
-  return false;
+  if (Inst->getOpcode() != Instruction::SDiv &&
+      Inst->getOpcode() != Instruction::UDiv)
+    return false;
+  if (!Inst->getType()->isIntegerTy())
+    return false;
+
+  Domain Divisor = getOrExtract(InMap[Inst], Inst->getOperand(1));
+  return Divisor.Value == Domain::Zero || Divisor.Value == Domain::MaybeZero;
 }
 
 bool DivZeroAnalysis::runOnFunction(Function &F) {
@@ -46,8 +44,8 @@ bool DivZeroAnalysis::runOnFunction(Function &F) {
   }
 
   // The chaotic iteration algorithm is implemented inside doAnalysis().
-  auto PA = new PointerAnalysis(F);
-  doAnalysis(F, PA);
+  PointerAnalysis PA(F);
+  doAnalysis(F, &PA);
 
   // Check each instruction in function F for potential divide-by-zero error.
   for (inst_iterator Iter = inst_begin(F), End = inst_end(F); Iter != End;
@@ -59,14 +57,16 @@ bool DivZeroAnalysis::runOnFunction(Function &F) {
 
   printMap(F, InMap, OutMap);
   outs() << "Potential Instructions by " << getAnalysisName() << ": \n";
-  for (auto Inst : ErrorInsts) {
+  for (auto *Inst : ErrorInsts)
     outs() << *Inst << "\n";
-  }
+  ErrorInsts.clear();
 
   for (auto Iter = inst_begin(F), End = inst_end(F); Iter != End; ++Iter) {
     delete InMap[&(*Iter)];
     delete OutMap[&(*Iter)];
   }
+  InMap.clear();
+  OutMap.clear();
   return false;
 }
 

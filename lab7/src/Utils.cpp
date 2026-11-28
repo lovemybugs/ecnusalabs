@@ -5,62 +5,51 @@
 const char *WHITESPACES = " \t\n\r";
 const size_t VARIABLE_PADDED_LEN = 8;
 
-template <typename V, typename K, class Map, class DefaultConstructor>
-V getOrDefault(const Map *M, const K &Key, DefaultConstructor Default) {
-  const auto It = M->find(Key);
-  if (It == M->end())
-    return Default();
-
-  return It->second;
-}
-
 namespace dataflow {
 
 std::string variable(const Value *Val) {
   std::string Code;
   raw_string_ostream SS(Code);
-  Val->print(SS);
+  if (Val->getType()->isVoidTy())
+    Val->print(SS);
+  else
+    Val->printAsOperand(SS, false);
+  SS.flush();
   Code.erase(0, Code.find_first_not_of(WHITESPACES));
-  auto RetVal = Code.substr(0, Code.find_first_of(WHITESPACES));
-  if (RetVal == "ret" || RetVal == "br" || RetVal == "store") {
-    return Code;
-  }
-  if (RetVal == "i1" || RetVal == "i8" || RetVal == "i32" || RetVal == "i64") {
-    RetVal = Code;
-  }
-  for (auto i = RetVal.size(); i < VARIABLE_PADDED_LEN; i++) {
-    RetVal += " ";
-  }
-  return RetVal;
+  if (Code.size() < VARIABLE_PADDED_LEN)
+    Code.append(VARIABLE_PADDED_LEN - Code.size(), ' ');
+  return Code;
 }
 
 std::string address(const Value *Val) {
   std::string Code;
   raw_string_ostream SS(Code);
   Val->print(SS);
+  SS.flush();
   Code.erase(0, Code.find_first_not_of(WHITESPACES));
   Code = "@(" + Code + ")";
   return Code;
 }
 
 Domain::Element extractFromValue(const Value *Val) {
-  if (dyn_cast<UndefValue>(Val)) {
+  if (isa<UndefValue>(Val)) {
     return Domain::MaybeZero;
-  } else if (auto ConstVal = dyn_cast<ConstantData>(Val)) {
-    return (ConstVal->isZeroValue() ? Domain::Zero : Domain::NonZero);
+  } else if (auto ConstVal = dyn_cast<ConstantInt>(Val)) {
+    return ConstVal->isZero() ? Domain::Zero : Domain::NonZero;
   }
+  if (isa<Constant>(Val) && Val->getType()->isIntegerTy())
+    return Domain::MaybeZero;
   return Domain::Uninit;
 }
 
-Domain *getOrExtract(const Memory *Mem, const Value *Val) {
-  return getOrDefault<Domain *>(Mem, variable(Val), [&V = Val] {
-    return new Domain(extractFromValue(V));
-  });
+Domain getOrExtract(const Memory *Mem, const Value *Val) {
+  auto It = Mem->find(variable(Val));
+  return It == Mem->end() ? Domain(extractFromValue(Val)) : It->second;
 }
 
 void printMemory(const Memory *Mem) {
   for (auto Iter = Mem->begin(), End = Mem->end(); Iter != End; ++Iter) {
-    errs() << "    [ " << Iter->first << " |-> " << *Iter->second << " ]\n";
+    errs() << "    [ " << Iter->first << " |-> " << Iter->second << " ]\n";
   }
   if (Mem->empty()) {
     errs() << "\n";
@@ -72,7 +61,7 @@ void printInstructionTransfer(Instruction *Inst, const Memory *InMem,
   auto InState = getOrExtract(InMem, Inst);
   auto OutState = getOrExtract(OutMem, Inst);
 
-  errs() << variable(Inst) << ":\t[ " << *InState << " --> " << *OutState
+  errs() << variable(Inst) << ":\t[ " << InState << " --> " << OutState
          << " ]\n";
 }
 

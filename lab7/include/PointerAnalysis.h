@@ -2,7 +2,9 @@
 #define POINTER_ANALYSIS_H
 
 #include "llvm/IR/Function.h"
+#include <map>
 #include <set>
+#include <string>
 
 using namespace llvm;
 
@@ -48,8 +50,14 @@ public:
    */
   bool alias(std::string &Ptr1, std::string &Ptr2) const;
 
+  // An unknown pointer may point to any allocation site.
+  static const std::string UnknownLocation;
+  const PointsToSet &getPointsTo(const Value *Pointer) const;
+  bool isSingletonLocation(const std::string &Location) const;
+
 private:
   PointsToInfo PointsTo;
+  PointsToSet SingletonLocations;
 
   /**
    * @brief 

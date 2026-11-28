@@ -1,0 +1,190 @@
+Performing C SOURCE FILE Test C_SUPPORTS_WERROR_UNGUARDED_AVAILABILITY_NEW failed with the following output:
+Change Dir: /workspace/lab6/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_23557/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_23557.dir/build.make CMakeFiles/cmTC_23557.dir/build
+gmake[1]: Entering directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_23557.dir/src.c.o
+/usr/bin/cc -DC_SUPPORTS_WERROR_UNGUARDED_AVAILABILITY_NEW  -fPIC -fno-semantic-interposition -Werror=date-time    -Werror -Werror=unguarded-availability-new -o CMakeFiles/cmTC_23557.dir/src.c.o -c /workspace/lab6/build/CMakeFiles/CMakeTmp/src.c
+cc1: error: '-Werror=unguarded-availability-new': no option -Wunguarded-availability-new
+gmake[1]: *** [CMakeFiles/cmTC_23557.dir/build.make:78: CMakeFiles/cmTC_23557.dir/src.c.o] Error 1
+gmake[1]: Leaving directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+gmake: *** [Makefile:127: cmTC_23557/fast] Error 2
+
+
+Source file was:
+int main(void) { return 0; }
+Performing C++ SOURCE FILE Test CXX_SUPPORTS_WERROR_UNGUARDED_AVAILABILITY_NEW failed with the following output:
+Change Dir: /workspace/lab6/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_4a2c3/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_4a2c3.dir/build.make CMakeFiles/cmTC_4a2c3.dir/build
+gmake[1]: Entering directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+Building CXX object CMakeFiles/cmTC_4a2c3.dir/src.cxx.o
+/usr/bin/c++ -DCXX_SUPPORTS_WERROR_UNGUARDED_AVAILABILITY_NEW  -fPIC -fno-semantic-interposition -fvisibility-inlines-hidden -Werror=date-time    -Werror -Werror=unguarded-availability-new -std=c++17 -o CMakeFiles/cmTC_4a2c3.dir/src.cxx.o -c /workspace/lab6/build/CMakeFiles/CMakeTmp/src.cxx
+cc1plus: error: '-Werror=unguarded-availability-new': no option -Wunguarded-availability-new
+gmake[1]: *** [CMakeFiles/cmTC_4a2c3.dir/build.make:78: CMakeFiles/cmTC_4a2c3.dir/src.cxx.o] Error 1
+gmake[1]: Leaving directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+gmake: *** [Makefile:127: cmTC_4a2c3/fast] Error 2
+
+
+Source file was:
+int main() { return 0; }
+Performing C SOURCE FILE Test C_SUPPORTS_COVERED_SWITCH_DEFAULT_FLAG failed with the following output:
+Change Dir: /workspace/lab6/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_aed04/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_aed04.dir/build.make CMakeFiles/cmTC_aed04.dir/build
+gmake[1]: Entering directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_aed04.dir/src.c.o
+/usr/bin/cc -DC_SUPPORTS_COVERED_SWITCH_DEFAULT_FLAG  -fPIC -fno-semantic-interposition -Werror=date-time -fno-lifetime-dse -Wall -Wextra -Wno-unused-parameter -Wwrite-strings -Wcast-qual -Wno-missing-field-initializers -Wimplicit-fallthrough    -Werror -Wcovered-switch-default -o CMakeFiles/cmTC_aed04.dir/src.c.o -c /workspace/lab6/build/CMakeFiles/CMakeTmp/src.c
+cc: error: unrecognized command line option '-Wcovered-switch-default'; did you mean '-Wno-switch-default'?
+gmake[1]: *** [CMakeFiles/cmTC_aed04.dir/build.make:78: CMakeFiles/cmTC_aed04.dir/src.c.o] Error 1
+gmake[1]: Leaving directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+gmake: *** [Makefile:127: cmTC_aed04/fast] Error 2
+
+
+Source file was:
+int main(void) { return 0; }
+Performing C++ SOURCE FILE Test CXX_SUPPORTS_COVERED_SWITCH_DEFAULT_FLAG failed with the following output:
+Change Dir: /workspace/lab6/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_893e5/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_893e5.dir/build.make CMakeFiles/cmTC_893e5.dir/build
+gmake[1]: Entering directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+Building CXX object CMakeFiles/cmTC_893e5.dir/src.cxx.o
+/usr/bin/c++ -DCXX_SUPPORTS_COVERED_SWITCH_DEFAULT_FLAG  -fPIC -fno-semantic-interposition -fvisibility-inlines-hidden -Werror=date-time -fno-lifetime-dse -Wall -Wextra -Wno-unused-parameter -Wwrite-strings -Wcast-qual -Wno-missing-field-initializers -Wimplicit-fallthrough    -Werror -Wcovered-switch-default -std=c++17 -o CMakeFiles/cmTC_893e5.dir/src.cxx.o -c /workspace/lab6/build/CMakeFiles/CMakeTmp/src.cxx
+c++: error: unrecognized command line option '-Wcovered-switch-default'; did you mean '-Wno-switch-default'?
+gmake[1]: *** [CMakeFiles/cmTC_893e5.dir/build.make:78: CMakeFiles/cmTC_893e5.dir/src.cxx.o] Error 1
+gmake[1]: Leaving directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+gmake: *** [Makefile:127: cmTC_893e5/fast] Error 2
+
+
+Source file was:
+int main() { return 0; }
+Performing C++ SOURCE FILE Test CXX_WONT_WARN_ON_FINAL_NONVIRTUALDTOR failed with the following output:
+Change Dir: /workspace/lab6/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_9eb36/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_9eb36.dir/build.make CMakeFiles/cmTC_9eb36.dir/build
+gmake[1]: Entering directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+Building CXX object CMakeFiles/cmTC_9eb36.dir/src.cxx.o
+/usr/bin/c++ -DCXX_WONT_WARN_ON_FINAL_NONVIRTUALDTOR  -fPIC -fno-semantic-interposition -fvisibility-inlines-hidden -Werror=date-time -fno-lifetime-dse -Wall -Wextra -Wno-unused-parameter -Wwrite-strings -Wcast-qual -Wno-missing-field-initializers -Wimplicit-fallthrough -Wno-nonnull -Wno-class-memaccess -Wno-redundant-move -Wno-pessimizing-move -Wno-noexcept-type  -Werror=non-virtual-dtor -std=c++17 -o CMakeFiles/cmTC_9eb36.dir/src.cxx.o -c /workspace/lab6/build/CMakeFiles/CMakeTmp/src.cxx
+/workspace/lab6/build/CMakeFiles/CMakeTmp/src.cxx:2:36: error: ‘class base’ has virtual functions and accessible non-virtual destructor [-Werror=non-virtual-dtor]
+    2 |                              class base {friend f; public: virtual void anchor();protected: ~base();};
+      |                                    ^~~~
+cc1plus: some warnings being treated as errors
+gmake[1]: *** [CMakeFiles/cmTC_9eb36.dir/build.make:78: CMakeFiles/cmTC_9eb36.dir/src.cxx.o] Error 1
+gmake[1]: Leaving directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+gmake: *** [Makefile:127: cmTC_9eb36/fast] Error 2
+
+
+Source file was:
+class f {};
+                             class base {friend f; public: virtual void anchor();protected: ~base();};
+                             int main() { return 0; }
+Performing C SOURCE FILE Test C_WCOMMENT_ALLOWS_LINE_WRAP failed with the following output:
+Change Dir: /workspace/lab6/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_b536c/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_b536c.dir/build.make CMakeFiles/cmTC_b536c.dir/build
+gmake[1]: Entering directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_b536c.dir/src.c.o
+/usr/bin/cc -DC_WCOMMENT_ALLOWS_LINE_WRAP  -fPIC -fno-semantic-interposition -Werror=date-time -fno-lifetime-dse -Wall -Wextra -Wno-unused-parameter -Wwrite-strings -Wcast-qual -Wno-missing-field-initializers -Wimplicit-fallthrough  -Werror -Wcomment -o CMakeFiles/cmTC_b536c.dir/src.c.o -c /workspace/lab6/build/CMakeFiles/CMakeTmp/src.c
+/workspace/lab6/build/CMakeFiles/CMakeTmp/src.c:1:1: error: multi-line comment [-Werror=comment]
+    1 | // \
+      | ^
+cc1: all warnings being treated as errors
+gmake[1]: *** [CMakeFiles/cmTC_b536c.dir/build.make:78: CMakeFiles/cmTC_b536c.dir/src.c.o] Error 1
+gmake[1]: Leaving directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+gmake: *** [Makefile:127: cmTC_b536c/fast] Error 2
+
+
+Source file was:
+// \
+//
+int main(void) {return 0;}
+Performing C SOURCE FILE Test C_SUPPORTS_STRING_CONVERSION_FLAG failed with the following output:
+Change Dir: /workspace/lab6/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_c6a6f/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_c6a6f.dir/build.make CMakeFiles/cmTC_c6a6f.dir/build
+gmake[1]: Entering directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_c6a6f.dir/src.c.o
+/usr/bin/cc -DC_SUPPORTS_STRING_CONVERSION_FLAG  -fPIC -fno-semantic-interposition -Werror=date-time -fno-lifetime-dse -Wall -Wextra -Wno-unused-parameter -Wwrite-strings -Wcast-qual -Wno-missing-field-initializers -Wimplicit-fallthrough -Wno-comment    -Werror -Wstring-conversion -o CMakeFiles/cmTC_c6a6f.dir/src.c.o -c /workspace/lab6/build/CMakeFiles/CMakeTmp/src.c
+cc: error: unrecognized command line option '-Wstring-conversion'; did you mean '-Wsign-conversion'?
+gmake[1]: *** [CMakeFiles/cmTC_c6a6f.dir/build.make:78: CMakeFiles/cmTC_c6a6f.dir/src.c.o] Error 1
+gmake[1]: Leaving directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+gmake: *** [Makefile:127: cmTC_c6a6f/fast] Error 2
+
+
+Source file was:
+int main(void) { return 0; }
+Performing C++ SOURCE FILE Test CXX_SUPPORTS_STRING_CONVERSION_FLAG failed with the following output:
+Change Dir: /workspace/lab6/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_043c8/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_043c8.dir/build.make CMakeFiles/cmTC_043c8.dir/build
+gmake[1]: Entering directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+Building CXX object CMakeFiles/cmTC_043c8.dir/src.cxx.o
+/usr/bin/c++ -DCXX_SUPPORTS_STRING_CONVERSION_FLAG  -fPIC -fno-semantic-interposition -fvisibility-inlines-hidden -Werror=date-time -fno-lifetime-dse -Wall -Wextra -Wno-unused-parameter -Wwrite-strings -Wcast-qual -Wno-missing-field-initializers -Wimplicit-fallthrough -Wno-nonnull -Wno-class-memaccess -Wno-redundant-move -Wno-pessimizing-move -Wno-noexcept-type -Wdelete-non-virtual-dtor -Wsuggest-override -Wno-comment    -Werror -Wstring-conversion -std=c++17 -o CMakeFiles/cmTC_043c8.dir/src.cxx.o -c /workspace/lab6/build/CMakeFiles/CMakeTmp/src.cxx
+c++: error: unrecognized command line option '-Wstring-conversion'; did you mean '-Wsign-conversion'?
+gmake[1]: *** [CMakeFiles/cmTC_043c8.dir/build.make:78: CMakeFiles/cmTC_043c8.dir/src.cxx.o] Error 1
+gmake[1]: Leaving directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+gmake: *** [Makefile:127: cmTC_043c8/fast] Error 2
+
+
+Source file was:
+int main() { return 0; }
+Performing C SOURCE FILE Test C_SUPPORTS_CTAD_MAYBE_UNSPPORTED_FLAG failed with the following output:
+Change Dir: /workspace/lab6/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_19330/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_19330.dir/build.make CMakeFiles/cmTC_19330.dir/build
+gmake[1]: Entering directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_19330.dir/src.c.o
+/usr/bin/cc -DC_SUPPORTS_CTAD_MAYBE_UNSPPORTED_FLAG  -fPIC -fno-semantic-interposition -Werror=date-time -fno-lifetime-dse -Wall -Wextra -Wno-unused-parameter -Wwrite-strings -Wcast-qual -Wno-missing-field-initializers -Wimplicit-fallthrough -Wno-comment    -Werror -Wctad-maybe-unsupported -o CMakeFiles/cmTC_19330.dir/src.c.o -c /workspace/lab6/build/CMakeFiles/CMakeTmp/src.c
+cc: error: unrecognized command line option '-Wctad-maybe-unsupported'
+gmake[1]: *** [CMakeFiles/cmTC_19330.dir/build.make:78: CMakeFiles/cmTC_19330.dir/src.c.o] Error 1
+gmake[1]: Leaving directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+gmake: *** [Makefile:127: cmTC_19330/fast] Error 2
+
+
+Source file was:
+int main(void) { return 0; }
+Performing C++ SOURCE FILE Test CXX_SUPPORTS_CTAD_MAYBE_UNSPPORTED_FLAG failed with the following output:
+Change Dir: /workspace/lab6/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_48406/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_48406.dir/build.make CMakeFiles/cmTC_48406.dir/build
+gmake[1]: Entering directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+Building CXX object CMakeFiles/cmTC_48406.dir/src.cxx.o
+/usr/bin/c++ -DCXX_SUPPORTS_CTAD_MAYBE_UNSPPORTED_FLAG  -fPIC -fno-semantic-interposition -fvisibility-inlines-hidden -Werror=date-time -fno-lifetime-dse -Wall -Wextra -Wno-unused-parameter -Wwrite-strings -Wcast-qual -Wno-missing-field-initializers -Wimplicit-fallthrough -Wno-nonnull -Wno-class-memaccess -Wno-redundant-move -Wno-pessimizing-move -Wno-noexcept-type -Wdelete-non-virtual-dtor -Wsuggest-override -Wno-comment -Wno-misleading-indentation    -Werror -Wctad-maybe-unsupported -std=c++17 -o CMakeFiles/cmTC_48406.dir/src.cxx.o -c /workspace/lab6/build/CMakeFiles/CMakeTmp/src.cxx
+c++: error: unrecognized command line option '-Wctad-maybe-unsupported'
+gmake[1]: *** [CMakeFiles/cmTC_48406.dir/build.make:78: CMakeFiles/cmTC_48406.dir/src.cxx.o] Error 1
+gmake[1]: Leaving directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+gmake: *** [Makefile:127: cmTC_48406/fast] Error 2
+
+
+Source file was:
+int main() { return 0; }
+Determining if the os_signpost_interval_begin exist failed with the following output:
+Change Dir: /workspace/lab6/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_ffd6a/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_ffd6a.dir/build.make CMakeFiles/cmTC_ffd6a.dir/build
+gmake[1]: Entering directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_ffd6a.dir/CheckSymbolExists.c.o
+/usr/bin/cc   -fPIC -fno-semantic-interposition -fno-lifetime-dse -Wall -Wextra -Wno-unused-parameter -Wwrite-strings -Wcast-qual -Wno-missing-field-initializers -Wimplicit-fallthrough -Wno-comment -ffunction-sections -fdata-sections  -o CMakeFiles/cmTC_ffd6a.dir/CheckSymbolExists.c.o -c /workspace/lab6/build/CMakeFiles/CMakeTmp/CheckSymbolExists.c
+/workspace/lab6/build/CMakeFiles/CMakeTmp/CheckSymbolExists.c:2:10: fatal error: os/signpost.h: No such file or directory
+    2 | #include <os/signpost.h>
+      |          ^~~~~~~~~~~~~~~
+compilation terminated.
+gmake[1]: *** [CMakeFiles/cmTC_ffd6a.dir/build.make:78: CMakeFiles/cmTC_ffd6a.dir/CheckSymbolExists.c.o] Error 1
+gmake[1]: Leaving directory '/workspace/lab6/build/CMakeFiles/CMakeTmp'
+gmake: *** [Makefile:127: cmTC_ffd6a/fast] Error 2
+
+
+File /workspace/lab6/build/CMakeFiles/CMakeTmp/CheckSymbolExists.c:
+/* */
+#include <os/signpost.h>
+
+int main(int argc, char** argv)
+{
+  (void)argv;
+#ifndef os_signpost_interval_begin
+  return ((int*)(&os_signpost_interval_begin))[argc];
+#else
+  (void)argc;
+  return 0;
+#endif
+}

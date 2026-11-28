@@ -1,0 +1,10 @@
+setup.cfg
+setup.py
+delta_debugger/__init__.py
+delta_debugger/__main__.py
+delta_debugger/delta.py
+delta_debugger.egg-info/PKG-INFO
+delta_debugger.egg-info/SOURCES.txt
+delta_debugger.egg-info/dependency_links.txt
+delta_debugger.egg-info/entry_points.txt
+delta_debugger.egg-info/top_level.txt

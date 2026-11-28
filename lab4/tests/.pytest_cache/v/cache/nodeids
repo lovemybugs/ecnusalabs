@@ -1,0 +1,20 @@
+[
+  "test1.py::test_delete_valid",
+  "test1.py::test_find_valid",
+  "test1.py::test_insert_valid",
+  "test1.py::test_nil_valid",
+  "test1.py::test_strategy_valid",
+  "test1.py::test_union_valid",
+  "test2.py::test_delete_post",
+  "test2.py::test_find_post_absent",
+  "test2.py::test_find_post_present",
+  "test2.py::test_insert_post",
+  "test2.py::test_union_post",
+  "test3.py::test_delete_metamorph_by_insert",
+  "test3.py::test_insert_metamorph_by_insert",
+  "test3.py::test_union_metamorph_by_insert",
+  "test4.py::test_delete_model",
+  "test4.py::test_find_model",
+  "test4.py::test_insert_model",
+  "test4.py::test_union_model"
+]

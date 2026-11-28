@@ -1,0 +1,2 @@
+[console_scripts]
+delta-debugger = delta_debugger.__main__:main

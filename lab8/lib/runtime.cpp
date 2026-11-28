@@ -48,6 +48,8 @@ extern "C" {
 		
 			errsYellow()<< "Taint propagated from " << srcStr << " to " << destStr << "\n";
 			errsWhite()<< "From :" << srcString <<" "<< "to :" << destString << " " << "\n";
+		} else {
+			taintedVars.erase(destString);
 		}
 	}
 
@@ -63,33 +65,25 @@ extern "C" {
 	}
 
 	void StoreInstProcess(void *destPtr,const char *destStr, const char *srcStr){
-		std::string srcString(srcStr);
-		std::string destString(destStr);
+		if (taintedVars.count(srcStr) == 0) {
+			taintedPtrVars.erase(destPtr);
+			return;
+		}
 
-		/**
-		 * TODO: Complete the taint propagation processing logic for StoreInst that stores non-pointer types.
-		 * 
-		 * You can use the following two statements to output logs:
-		 * errsYellow()<< "Taint propagated from " << srcStr << " to " << destPtr << "\n";
-		 * errsWhite()<<"From :"<<srcString<<" "<<"to :"<<destString<<" "<<"\n";
-		 * 
-		 */
-		
+		taintedPtrVars.insert(destPtr);
+		errsYellow() << "Taint propagated from " << srcStr << " to " << destPtr << "\n";
+		errsWhite() << "From :" << srcStr << " to :" << destStr << "\n";
 	}
 
 	void StoreInstProcessPtr(void *destPtr, void * srcPtr,const char *destStr, const char *srcStr){
-		std::string srcString(srcStr);
-		std::string destString(destStr);
+		if (taintedPtrVars.count(srcPtr) == 0) {
+			taintedPtrVars.erase(destPtr);
+			return;
+		}
 
-		/**
-		 * TODO: Complete the taint propagation processing logic for StoreInst that stores pointer types.
-		 * 
-		 * You can use the following two statements to output logs:
-		 * errsYellow()<< "Taint propagated from " << srcPtr << " to " << destPtr << "\n";
-		 * errsWhite()<<"From :"<<srcString<<" "<<"to :"<<destString<<" "<<"\n";
-		 * 
-		 */
-		
+		taintedPtrVars.insert(destPtr);
+		errsYellow() << "Taint propagated from " << srcPtr << " to " << destPtr << "\n";
+		errsWhite() << "From :" << srcStr << " to :" << destStr << "\n";
 	}
 
 	void LoadInstProcess(void * srcPtr,const char *destStr,const char *srcStr){
@@ -101,24 +95,22 @@ extern "C" {
 		
 			errsYellow()<< "Taint propagated from " << srcPtr << " to " << destStr << "\n";
 			errsWhite()<<"From :"<<srcString<<" "<<"to :"<<destString<<" "<<"\n";
-			
+		} else {
+			taintedVars.erase(destString);
 		}
 	}
 
 	void BinaryOperatorProcess(const char *destStr,const char *srcStr1, const char *srcStr2){
-		std::string srcString1(srcStr1);
-		std::string srcString2(srcStr2);
-		std::string destString(destStr);
+		if (taintedVars.count(srcStr1) == 0 && taintedVars.count(srcStr2) == 0) {
+			taintedVars.erase(destStr);
+			return;
+		}
 
-		/**
-		 * TODO: Complete the taint propagation processing logic for BinaryOperator.
-		 * 
-		 * You can use the following two statements to output logs:
-		 * errsYellow()<< "Taint propagated from " << srcString1+" , "+srcString2 << " to " << destString << "\n";
-		 * errsWhite()<<"From :"<<srcString1+" , "+srcString2<<" "<<"to :"<<destString<<" "<<"\n";
-		 * 
-		 */
-		
+		taintedVars.insert(destStr);
+		errsYellow() << "Taint propagated from " << srcStr1 << " , " << srcStr2
+		             << " to " << destStr << "\n";
+		errsWhite() << "From :" << srcStr1 << " , " << srcStr2
+		            << " to :" << destStr << "\n";
 	}
 
 	void TaintVal(const char *id) {

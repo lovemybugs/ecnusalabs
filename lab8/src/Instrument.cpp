@@ -25,17 +25,16 @@ namespace instrument{
 	 * @param srcStr The name of the source operand.
 	 */
 	void instrumentTrunc(Instruction &I,std::string destStr,std::string srcStr) {
-    	if (auto *truncInst = dyn_cast<TruncInst>(&I)) {
+		Module *M = I.getModule();
+		LLVMContext &Context = M->getContext();
+		Type *BytePointer = Type::getInt8PtrTy(Context);
+		auto Process = M->getOrInsertFunction(
+			"TruncInstProcess", Type::getVoidTy(Context), BytePointer, BytePointer);
 
-			/**
-			* TODO: Add code to instrumentation TruncInst.
-			* View the TruncInstProcess' definition from /lab7/lib/runtime.cpp
-			*/
-
-			
-
-			
-		}
+		IRBuilder<> Builder(I.getNextNode());
+		Value *Destination = Builder.CreateGlobalStringPtr(destStr);
+		Value *Source = Builder.CreateGlobalStringPtr(srcStr);
+		Builder.CreateCall(Process, {Destination, Source});
 	}
     
 	/**
@@ -52,7 +51,7 @@ namespace instrument{
 		    Value *index = gepInst->getOperand(i);
 		    
 		    if (ConstantInt *constIndex = dyn_cast<ConstantInt>(index)) {
-		        if (constIndex->getZExtValue() != 0) {
+		        if (!constIndex->isZero()) {
 		            return false; 
 		        }
 		    } else {
@@ -71,6 +70,9 @@ namespace instrument{
 	 */
     void instrumentGEP(Instruction &I,std::string destStr,std::string srcStr) {
     	if (auto *GEPInst = dyn_cast<GetElementPtrInst>(&I)) {
+			if (!GEPInst->getType()->isPointerTy())
+				return;
+
 			Value *src = GEPInst->getPointerOperand(); 
 			Value *dest = GEPInst;
 
@@ -93,8 +95,9 @@ namespace instrument{
 			Value *destString = builder.CreateGlobalStringPtr(destStr);
 			Value *srcString = builder.CreateGlobalStringPtr(srcStr);
 
-			Value *castedSrc = builder.CreateBitCast(src, Type::getInt8Ty(context)->getPointerTo());
-			Value *castedDest = builder.CreateBitCast(dest, Type::getInt8Ty(context)->getPointerTo());
+			// Named casts preserve the slot numbers used to track unnamed IR values.
+			Value *castedSrc = builder.CreatePointerCast(src, Type::getInt8PtrTy(context), "taint.ptr");
+			Value *castedDest = builder.CreatePointerCast(dest, Type::getInt8PtrTy(context), "taint.ptr");
 			
 			bool offsetZero = isGepOffsetZero(GEPInst);
 			Value *castedOffsetZero = builder.getInt1(offsetZero);
@@ -138,7 +141,7 @@ namespace instrument{
 					Type::getInt8Ty(context)->getPointerTo()
 					);
 				
-				Value *castedDest = builder.CreateBitCast(dest, Type::getInt8Ty(context)->getPointerTo());
+				Value *castedDest = builder.CreatePointerCast(dest, Type::getInt8PtrTy(context), "taint.ptr");
 
 				builder.CreateCall(storeProcess, {castedDest, destString,srcString});
 			} else if (type->isPointerTy()) { 
@@ -151,8 +154,8 @@ namespace instrument{
 					Type::getInt8Ty(context)->getPointerTo()
 					);
 				
-				Value *castedSrc = builder.CreateBitCast(src, Type::getInt8Ty(context)->getPointerTo());
-				Value *castedDest = builder.CreateBitCast(dest, Type::getInt8Ty(context)->getPointerTo());
+				Value *castedSrc = builder.CreatePointerCast(src, Type::getInt8PtrTy(context), "taint.ptr");
+				Value *castedDest = builder.CreatePointerCast(dest, Type::getInt8PtrTy(context), "taint.ptr");
 
 				builder.CreateCall(storeProcess, {castedDest, castedSrc,destString, srcString});
 			}
@@ -168,16 +171,20 @@ namespace instrument{
 	 * @param srcStr The name of the source operand.
 	 */
     void instrumentLoad(Instruction &I,std::string destStr,std::string srcStr) {
-    	if (auto *loadIns = dyn_cast<LoadInst>(&I)) {
-			
-			/**
-			* TODO: Add code to instrumentation LoadInst.
-			* Use getPointerOperand() to retrieve the pointer operand for the load instruction,
- 			* which represents the address being loaded from. 
-			*/
+		auto &Load = cast<LoadInst>(I);
+		Module *M = Load.getModule();
+		LLVMContext &Context = M->getContext();
+		Type *BytePointer = Type::getInt8PtrTy(Context);
+		auto Process = M->getOrInsertFunction(
+			"LoadInstProcess", Type::getVoidTy(Context),
+			BytePointer, BytePointer, BytePointer);
 
-
-		}
+		IRBuilder<> Builder(Load.getNextNode());
+		Value *Address = Builder.CreatePointerCast(Load.getPointerOperand(),
+		                                           BytePointer, "taint.ptr");
+		Value *Destination = Builder.CreateGlobalStringPtr(destStr);
+		Value *Source = Builder.CreateGlobalStringPtr(srcStr);
+		Builder.CreateCall(Process, {Address, Destination, Source});
 	}
 
 	/**
@@ -257,7 +264,7 @@ namespace instrument{
 
         IRBuilder<> builder(&I);
         builder.SetInsertPoint(I.getNextNode());
-        Value *castedVar = builder.CreateBitCast(var, Type::getInt8Ty(context)->getPointerTo());
+        Value *castedVar = builder.CreatePointerCast(var, Type::getInt8PtrTy(context), "taint.ptr");
         Value *idString = builder.CreateGlobalStringPtr(id);
         
         builder.CreateCall(markAsTainted, {castedVar,idString});
@@ -307,7 +314,7 @@ namespace instrument{
 
         IRBuilder<> builder(&I);
         Value *srcString = builder.CreateGlobalStringPtr(srcStr);
-        Value *castedVar = builder.CreateBitCast(var, Type::getInt8Ty(context)->getPointerTo());
+        Value *castedVar = builder.CreatePointerCast(var, Type::getInt8PtrTy(context), "taint.ptr");
         
         builder.CreateCall(markAsTainted_ptr, {castedVar,srcString});
     }
@@ -339,8 +346,8 @@ namespace instrument{
 
         IRBuilder<> builder(&I);
         builder.SetInsertPoint(I.getNextNode());
-        Value *castedsrc = builder.CreateBitCast(src, Type::getInt8Ty(context)->getPointerTo());
-        Value *casteddst = builder.CreateBitCast(dst, Type::getInt8Ty(context)->getPointerTo());
+        Value *castedsrc = builder.CreatePointerCast(src, Type::getInt8PtrTy(context), "taint.ptr");
+        Value *casteddst = builder.CreatePointerCast(dst, Type::getInt8PtrTy(context), "taint.ptr");
         Value *destString = builder.CreateGlobalStringPtr(destStr);
 		Value *srcString = builder.CreateGlobalStringPtr(srcStr);
 		

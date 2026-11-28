@@ -8,6 +8,8 @@
 
 namespace dataflow {
 
+Domain *lookupDomain(const Memory *Mem, const Value *Val);
+
 //===----------------------------------------------------------------------===//
 // DivZero Analysis Implementation
 //===----------------------------------------------------------------------===//
@@ -27,16 +29,13 @@ namespace dataflow {
  */
 
 bool DivZeroAnalysis::check(Instruction *Inst) {
-  /**
-   * TODO: Write your code to check if Inst can cause a division by zero.
-   *
-   * Inst can cause a division by zero if:
-   *   Inst is a signed or unsigned division instruction and,
-   *   The divisor is either Zero or MaybeZero.
-   *
-   * Hint: getOrExtract function may be useful to simplify your code.
-   */
-  return false;
+  auto Opcode = Inst->getOpcode();
+  if ((Opcode != Instruction::SDiv && Opcode != Instruction::UDiv) ||
+      !Inst->getType()->isIntegerTy())
+    return false;
+
+  auto Divisor = lookupDomain(InMap[Inst], Inst->getOperand(1))->Value;
+  return Divisor == Domain::Zero || Divisor == Domain::MaybeZero;
 }
 
 /**

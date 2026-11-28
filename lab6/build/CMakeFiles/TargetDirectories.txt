@@ -1,0 +1,13 @@
+/workspace/lab6/build/CMakeFiles/intrinsics_gen.dir
+/workspace/lab6/build/CMakeFiles/omp_gen.dir
+/workspace/lab6/build/CMakeFiles/acc_gen.dir
+/workspace/lab6/build/CMakeFiles/RISCVTargetParserTableGen.dir
+/workspace/lab6/build/CMakeFiles/DivZeroPass.dir
+/workspace/lab6/build/CMakeFiles/install-DivZeroPass.dir
+/workspace/lab6/build/CMakeFiles/install-DivZeroPass-stripped.dir
+/workspace/lab6/build/CMakeFiles/edit_cache.dir
+/workspace/lab6/build/CMakeFiles/rebuild_cache.dir
+/workspace/lab6/build/CMakeFiles/list_install_components.dir
+/workspace/lab6/build/CMakeFiles/install.dir
+/workspace/lab6/build/CMakeFiles/install/local.dir
+/workspace/lab6/build/CMakeFiles/install/strip.dir

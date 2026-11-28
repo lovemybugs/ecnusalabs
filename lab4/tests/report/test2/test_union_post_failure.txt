@@ -1,0 +1,16 @@
+
+
+
+File and Function: test2.py::test_union_post
+
+Exception Info:
+<ExceptionInfo AssertionError('assert 1 == 0') tblen=30>
+
+Failure Message:
+E   assert 1 == 0
+    Falsifying example: test_union_post(
+        bst1=build_bst_from_tuples([(0, 0)]),
+        bst2=build_bst_from_tuples([(0, 1)]),
+        search_key=0,  # or any other generated value
+    )
+

@@ -89,10 +89,12 @@ bool TinySolverImpl::internalRunSolver(
         } else if (c->getKind() == Expr::Not) {
             int32_t cannotbe;
             solveConstraint(c->getKid(0), cannotbe);
-            if (assigned && (res == cannotbe)) return false;
             cannot.push_back(cannotbe);
         } else assert(false && "This compare expression currently not support");
     }
+
+    if (assigned && std::find(cannot.begin(), cannot.end(), res) != cannot.end())
+        return false;
 
     if (objects && values) {
         if (!assigned)
